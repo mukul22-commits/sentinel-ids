@@ -1,0 +1,5 @@
+{
+  "name": "Sentinel IDS Platform",
+  "description": "Enterprise Network Intrusion Detection and Response (NIDS/NIDR) platform for real-time packet monitoring, threat detection, incident response, and sensor fleet management.",
+  "requestFramePermissions": []
+}

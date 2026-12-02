@@ -1,0 +1,1146 @@
+SENTINEL-IDS — Repository-Based Project Report & OpenCode Audit Plan
+EVIDENCE-BASED REVIEW · 2 DECEMBER 2026 · AUDIT BASELINE 1
+
+Public GitHub repository located
+ Read-only review
+
+Repository: mukul22-commits/sentinel-ids
+
+Local project: C:\Users\Mukul\sentinel-ids
+
+Default branch: main
+
+Latest observed commit: 81c97b3066a027358e57cf786719f3de1c6811bd
+
+Last recorded push: 12 August 2026
+
+Repository visibility: Public
+
+Repository metadata and commit history retrieved directly from GitHub. No repository files have been changed.
+
+1. A major discovery: the actual project is considerably more advanced than the initial report suggested
+The initial report described a Python + FastAPI + React + TypeScript NIDS.
+
+The actual repository README describes a much broader platform:
+Sentinel IDS Platform v3.0
+Detect, Analyze, Respond – Secure Every Packet, Every Time.
+
+An enterprise Network Intrusion Detection and Response platform (NIDS/NIDR).
+12
+Phases claimed in README
+
+3
+Core technology areas
+
+
+
+Documented capabilities
+- Detection and incident response
+- React security dashboard
+- Fleet and sensor management
+- Machine learning and UEBA
+- Docker and Kubernetes
+- Terraform/AWS deployment
+- CI/CD and observability
+
+This changes our understanding of the project.
+
+We are not starting from a basic packet-sniffing application. The repository describes an enterprise-oriented security platform with detection, response, analytics and infrastructure components.
+
+Important: The README claims these capabilities are shipped through Phase 12. This is a documentation claim, not yet proof that every feature works. Our audit must independently verify each one.
+2. Repository identity and history
+Property	Observed result
+Repository	mukul22-commits/sentinel-ids
+Created	10 August 2026
+Default branch	main
+Latest commit	12 August 2026
+Latest commit message	feat: packets page with pcap upload, vite proxy via BACKEND_URL
+Visible commits	6 August-era history entries retrieved: 5?
+
+The API returned three August 10 commits and subsequent August 12 changes in the retrieved history. The precise complete commit count still needs a full pagination check.
+Important commit evidence
+The latest commit message documents:
+- A packets page.
+- PCAP upload functionality.
+- Packet listing and filtering.
+- Pagination.
+- Backend API integration.
+- Frontend multipart upload support.
+- Vite proxy configuration.
+- Unit tests.
+Another commit documents:
+- Database round-trip testing.
+- A hermetic test environment.
+Another documents:
+- Docker runtime Python path correction.
+- Prometheus multiprocess directory configuration.
+Sources: Repository commit history.
+
+3. Actual repository architecture
+The repository contains a substantial multi-service architecture.
+Observed repository structure
+backend/
+
+FastAPI, SQLAlchemy, detection services, APIs, authentication, database and background tasks
+
+Backend
+
+frontend/
+
+React 19, TypeScript, Vite, dashboard, API client and real-time interface
+
+Frontend
+
+infra/
+
+Docker Compose, PostgreSQL, Redis, Kubernetes, AWS Terraform and observability
+
+Infrastructure
+
+e2e/
+
+Playwright browser-based integration tests
+
+Testing
+
+docs/
+
+Architecture, deployment, engineering and operational documentation
+
+Documentation
+
+scripts/
+
+Operational and development scripts
+
+Automation
+
+zap/
+
+OWASP ZAP dynamic testing configuration
+
+Security testing
+
+.github/workflows/
+
+GitHub Actions CI/CD pipeline
+
+DevSecOps
+
+
+3.1 Backend technologies
+Component	Observed technology
+API	FastAPI
+Language	Python 3.12
+Validation	Pydantic v2
+ORM	SQLAlchemy 2.0
+Database	PostgreSQL 16 + TimescaleDB
+Migrations	Alembic
+Cache	Redis 7
+Background jobs	Celery
+Authentication	JWT and bcrypt dependencies
+Rate limiting	SlowAPI
+Metrics	Prometheus
+Packet capture	Scapy
+ML	Scikit-learn and Joblib
+
+3.2 Frontend technologies
+Component	Observed technology
+Framework	React 19
+Language	TypeScript
+Build tool	Vite
+CSS	Tailwind CSS v4
+Routing	React Router
+Server state	TanStack Query
+Charts	Recharts
+Testing	Vitest
+
+3.3 Data and storage architecture
+The repository documents:
+- PostgreSQL for application data.
+- TimescaleDB for time-series packet data.
+- Redis for caching and background task infrastructure.
+- Alembic for schema migrations.
+- Joblib model artifact for anomaly detection.
+- Database-backed alerts, incidents, rules, IOCs and sensor information.
+A model artifact is actually present in the repository:
+
+backend/app/ml_models/flow_anomaly.joblib
+File existence verified
+Its training provenance, compatibility, evaluation quality and runtime use remain to be audited.
+3.4 Detection and response architecture
+The repository contains distinct modules for:
+- Packet ingestion.
+- Detection routes.
+- Detection rules.
+- IOC management.
+- ML services.
+- Incident management.
+- Response policies.
+- Response connectors.
+- SIEM integration.
+- Sensor fleet management.
+- WebSocket communication.
+These are confirmed as source-code paths in the repository tree. Their complete behavior remains subject to implementation and test verification.
+3.5 Deployment architecture
+The documented infrastructure includes:
+Docker Compose
+
+Development and staging stack
+
+
+Kubernetes
+
+Orchestration manifests
+
+
+AWS Terraform
+
+VPC, ECS, ALB and ECR
+
+
+Observability
+
+Prometheus, Grafana and Loki
+
+
+
+One important qualification: the deployment guide explicitly says that the deployment targets were not locally executable in the development environment because Docker, kubectl and Terraform were unavailable there. The guide's deployment-ready wording must therefore not be treated as evidence of a successful deployment. Deployment documentation.
+4. Functional inventory discovered in the repository
+The README documents the following API surface.
+Functional area	Documented endpoints / capabilities
+Health	Health, readiness and liveness
+Packets	Listing, filtering, PCAP upload and import
+Alerts	Creation, listing and status updates
+Rules	Create, read, update, delete and search
+IOCs	Create, bulk upsert, update and search
+Captures	Capture status and manual capture cycles
+Policies	Response policy management
+ML	Model status and retraining
+Connectors	Connector status and connectivity tests
+SIEM	Export status and CEF export
+Sensors	Registration, heartbeat, token rotation and fleet
+Authentication	Registration, login and session management
+Incidents	Incident listing and investigation
+Realtime	WebSocket updates
+
+The endpoint descriptions are documented in the README API reference. Actual access control, request validation and end-to-end behavior need inspection.
+5. Important findings that should influence the audit
+I identified several areas that deserve special attention. These are audit questions, not confirmed vulnerabilities.
+High audit priority
+Deployment security
+
+The Compose configuration contains fallback values for application credentials and service passwords, including a fallback application secret. Verify that production configuration cannot silently use these values.
+High audit priority
+Authentication and session management
+
+Inspect token generation, refresh-token rotation, logout, token revocation, password policy, RBAC and protected API routes.
+High audit priority
+Automated response safety
+
+Verify that block and quarantine actions have strict authorization, policy validation, logging, failure handling and an emergency stop mechanism.
+High audit priority
+ML model quality
+
+Verify training data, feature schema, data leakage, model versioning, evaluation metrics, inference compatibility and retraining safeguards.
+High audit priority
+Live capture reliability
+
+Determine whether Scapy, Suricata and Zeek adapters really capture and process traffic, or whether some workflows rely only on sample or uploaded data.
+Architecture review
+Documentation versus implementation
+
+The E2E documentation says the test setup does not start the stack itself and that WebSocket availability is not required for certain assertions. Check whether CI and local E2E results actually prove real-time operation.
+Another specific discrepancy: the backend configuration specifies an 80% coverage threshold, whereas the README describes approximately 100% route coverage. The audit must report the actual measured result rather than repeating either statement as fact.
+
+6. Evidence-based implementation status
+This is the preliminary status matrix derived from repository inspection.
+Feature	Repository evidence	Current verdict
+FastAPI backend	Application and API modules	Present
+React dashboard	Frontend source tree	Present
+Authentication	Auth routes and security modules	Present
+Database	Models and eight migration files	Present
+Packet ingestion	Packet endpoints and services	Present
+PCAP import	API and commit history	Present
+Detection rules	Rule routes and services	Present
+ML model	Joblib artifact	Present
+Incident management	Incident routes and models	Present
+IOC management	IOC routes and models	Present
+Sensor fleet	Sensor routes and models	Present
+SIEM integration	SIEM routes and services	Present
+Kubernetes	Infrastructure directory	Present
+AWS deployment	Terraform directory	Present
+Automated response	Policies and connector modules	Verify execution
+Live traffic monitoring	Capture adapters documented	Verify execution
+ML detection accuracy	Model artifact present	Not measured
+Production readiness	Deployment documentation	Not established
+
+Interpretation: Present means the corresponding source-code artifacts were found, not that the feature has passed functional testing.
+7. The OpenCode audit strategy
+I recommend dividing the audit into four stages.
+Read-only audit execution
+1. Stage A — Repository discovery
+   
+   Inventory every directory, file, dependency, entry point, configuration and existing document.
+2. Stage B — Technical verification
+   
+   Examine backend, frontend, database, detection engine, ML, integrations and infrastructure.
+3. Stage C — Quality and security
+   
+   Inspect tests, CI, security controls, architecture defects, dependency risks and operational readiness.
+4. Stage D — Consolidated reporting
+   
+   Produce the actual completion matrix, findings register, phase assessment and prioritized roadmap.
+No source-code modifications permitted
+
+8. Master OpenCode audit prompt
+The following is the execution prompt I recommend using in OpenCode from your local project directory.
+SENTINEL-IDS — MASTER REPOSITORY AUDIT PROMPT
+Comprehensive Architecture, Implementation, Security, Testing & Development Assessment
+Project: SENTINEL-IDS
+Version: Platform v3.0 (documented baseline)
+Repository: https://github.com/mukul22-commits/sentinel-ids
+Local directory: C:\Users\Mukul\sentinel-ids
+Primary branch: main
+Audit type: Phase 0 — Complete Read-Only Technical Audit
+Execution mode: ANALYSIS ONLY
+Source-code modification: STRICTLY PROHIBITED
+
+1. YOUR ROLE
+Act as a complete senior engineering and security audit team consisting of:
+- Principal Software Architect
+- Senior Python/FastAPI Engineer
+- Network Security Engineer
+- Network Intrusion Detection Specialist
+- SOC/SIEM Architect
+- Machine Learning Engineer
+- React/TypeScript Architect
+- Database and Distributed Systems Engineer
+- DevSecOps Engineer
+- Application Security Auditor
+- QA and Test Automation Engineer
+- Cloud Infrastructure Engineer
+- Technical Documentation Specialist
+Do not behave like a basic code generator.
+
+Your responsibility is to understand the entire existing SENTINEL-IDS project and determine its real engineering status.
+
+Your primary objectives are:
+1. Discover what actually exists.
+2. Understand why it was built.
+3. Understand how every component works.
+4. Verify completed functionality.
+5. Identify incomplete and broken functionality.
+6. Identify architectural weaknesses.
+7. Identify security vulnerabilities and design risks.
+8. Verify test coverage and quality.
+9. Determine what is required for enterprise readiness.
+10. Recommend the next development phase.
+Do not implement anything during this audit.
+2. ABSOLUTE READ-ONLY RULES
+This is a strict audit-only assignment.
+
+You MUST NOT:
+- Modify existing source files.
+- Create new files or directories.
+- Delete files.
+- Rename or move files.
+- Format source code.
+- Automatically fix linting errors.
+- Update dependencies.
+- Install packages.
+- Update package-lock.json.
+- Run database migrations.
+- Modify database records or schemas.
+- Generate or retrain ML models.
+- Change environment configuration.
+- Change Git branches.
+- Create commits.
+- Push to GitHub.
+- Deploy containers or cloud infrastructure.
+- Modify GitHub Actions workflows.
+- Perform live network scans.
+- Block IP addresses.
+- Send real incident response commands.
+- Run destructive integration tests.
+Do not use commands such as:
+- git reset
+- git checkout
+- git clean
+- git stash
+- git commit
+- git push
+- alembic upgrade
+- docker compose up
+- terraform apply
+- kubectl apply
+Do not execute commands that may alter project data.
+
+Read-only commands such as git status, git log, file inspection, dependency inspection and static analysis are permitted.
+
+Before executing tests, inspect their fixtures and configuration for side effects. Run tests only when they can be safely isolated without changing tracked or existing project files. Do not install missing dependencies. If a test cannot be safely executed, report it as NOT RUN.
+
+If you cannot guarantee a command is read-only, do not execute it.
+3. SOURCE OF TRUTH
+Use this priority:
+1. Actual local repository source code.
+2. Existing tests and their results.
+3. Git history and repository metadata.
+4. Configuration and dependency files.
+5. Existing technical documentation.
+6. README claims.
+7. Proposed future architecture.
+The local repository is the primary source of truth.
+
+The GitHub repository provides a reference for the committed baseline, not necessarily the latest local development state.
+
+Compare local and remote Git states without changing either.
+
+Never assume that documentation accurately represents the implementation.
+
+Every important conclusion must have evidence:
+- File path
+- Relevant function/class
+- Relevant configuration
+- Test name or test result
+- Git commit where applicable
+If evidence is unavailable, mark the conclusion UNVERIFIED.
+4. PROJECT CONTEXT
+SENTINEL-IDS is documented as:
+
+Sentinel IDS Platform v3.0
+
+An enterprise Network Intrusion Detection and Response platform.
+
+The product vision is:
+
+Detect → Analyze → Correlate → Alert → Investigate → Respond.
+
+Documented technology baseline:
+
+Backend:
+- Python 3.12
+- FastAPI
+- Pydantic v2
+- SQLAlchemy 2.0
+- Alembic
+Database:
+- PostgreSQL 16
+- TimescaleDB
+- Redis 7
+Background processing:
+- Celery
+- Celery Beat
+Network security:
+- Scapy
+- PyShark
+- Suricata
+- Zeek
+Detection and analytics:
+- Rule-based detection
+- Machine learning
+- UEBA
+- YARA
+Frontend:
+- React 19
+- TypeScript
+- Vite
+- Tailwind CSS v4
+- React Router
+- TanStack Query
+- Recharts
+Real-time:
+- WebSockets
+Infrastructure:
+- Docker Compose
+- Kubernetes
+- Terraform
+- AWS ECS
+- Nginx
+Observability:
+- Prometheus
+- Grafana
+- Loki
+- Promtail
+CI/CD:
+- GitHub Actions
+- Ruff
+- Black
+- Mypy
+- ESLint
+- Prettier
+- pytest
+- Playwright
+- Bandit
+- Semgrep
+- Gitleaks
+- pip-audit
+- npm audit
+- Trivy
+- OWASP ZAP
+- Locust
+These are documented technologies. Verify their actual usage.
+5. PHASE A — COMPLETE REPOSITORY DISCOVERY
+Inspect the entire repository.
+
+Identify:
+- All directories.
+- All source files.
+- Backend entry points.
+- Frontend entry points.
+- Configuration files.
+- Environment templates.
+- Database models.
+- Database migrations.
+- Services.
+- API routes.
+- Background tasks.
+- Detection rules.
+- ML artifacts.
+- Tests.
+- Infrastructure.
+- Documentation.
+- Scripts.
+- CI/CD workflows.
+Produce:
+
+A. Complete repository tree.
+
+B. File inventory with file counts and technology classifications.
+
+C. Architecture dependency map.
+
+D. Application entry-point map.
+
+E. List of unused, duplicated, empty or potentially abandoned files.
+
+F. Configuration inventory.
+
+G. Dependency inventory.
+
+H. Local-versus-remote Git comparison.
+
+Do not expose secret values in your report.
+6. PHASE B — BACKEND AUDIT
+Inspect the entire backend/ directory.
+
+Audit:
+Application architecture
+- FastAPI application factory.
+- Lifespan handling.
+- Middleware.
+- Router aggregation.
+- Error handling.
+- Response envelopes.
+- Request IDs.
+- Logging.
+API
+Inspect every endpoint and classify:
+- Authentication.
+- Authorization.
+- Input validation.
+- Output validation.
+- Database interaction.
+- Error handling.
+- Rate limiting.
+- Pagination.
+- Filtering.
+- Consistency.
+Authentication
+Inspect:
+- Registration.
+- Login.
+- Password hashing.
+- JWT creation.
+- Access token expiration.
+- Refresh token rotation.
+- Token revocation.
+- Logout.
+- Session persistence.
+- RBAC.
+- Password policy.
+- Brute-force protection.
+Database
+Inspect:
+- SQLAlchemy models.
+- Relationships.
+- Constraints.
+- Indexes.
+- Transactions.
+- Migration history.
+- TimescaleDB hypertable configuration.
+- Connection management.
+- Async database operations.
+- Database integrity.
+Background jobs
+Inspect:
+- Celery configuration.
+- Celery Beat schedules.
+- Worker lifecycle.
+- Retry policies.
+- Failure handling.
+- Duplicate task prevention.
+- Idempotency.
+Backend security
+Inspect:
+- SQL injection.
+- Authentication bypass.
+- IDOR.
+- SSRF.
+- Unsafe file handling.
+- Path traversal.
+- CORS.
+- Security headers.
+- Secret management.
+- Insecure defaults.
+- Rate limiting.
+- Privilege escalation.
+Produce a backend implementation and security matrix.
+7. PHASE C — NETWORK DETECTION ENGINE AUDIT
+This is a critical audit area.
+
+Inspect all packet capture and detection-related modules.
+Packet collection
+Verify:
+- PCAP upload.
+- PCAP parsing.
+- File validation.
+- File size restrictions.
+- SHA-256 integrity.
+- Scapy adapter.
+- Suricata EVE adapter.
+- Zeek connection log adapter.
+- Live interface capture.
+- Capture scheduling.
+- Capture permissions.
+- Failure handling.
+Determine whether live traffic is actually captured or whether functionality depends on uploaded or simulated data.
+Detection engine
+Inspect:
+- Detection service.
+- Rule engine.
+- YAML validation.
+- Rule execution.
+- Severity classification.
+- Threshold logic.
+- Event normalization.
+- Duplicate detection.
+- Alert generation.
+- Correlation logic.
+Identify which detection techniques are genuinely operational.
+Detection coverage
+Assess:
+- Port scanning.
+- Reconnaissance.
+- Brute-force behavior.
+- DoS/DDoS indicators.
+- DNS anomalies.
+- Suspicious outbound communication.
+- Lateral movement indicators.
+- Protocol anomalies.
+- Malicious traffic signatures.
+- IOC matches.
+Do not assume a detection exists because its name appears in documentation.
+Detection quality
+Evaluate:
+- False-positive risks.
+- False-negative risks.
+- Detection latency.
+- Event throughput.
+- Rule quality.
+- Explainability.
+- Evidence retention.
+Produce a detection coverage matrix.
+8. PHASE D — MACHINE LEARNING AND UEBA AUDIT
+Inspect the ML implementation and model artifact.
+
+Verify:
+- Model loading.
+- Training pipeline.
+- Feature extraction.
+- Feature ordering.
+- Data preprocessing.
+- Missing-value handling.
+- Model persistence.
+- Prediction pipeline.
+- Retraining logic.
+- Model versioning.
+- Error handling.
+For UEBA, determine:
+- Which behavioral features are collected.
+- Which baselines are established.
+- How anomalies are calculated.
+- Whether user/host context is available.
+- How alerts are correlated.
+Investigate:
+- Training data leakage.
+- Dataset representativeness.
+- Class imbalance.
+- Model drift.
+- Evaluation methodology.
+- Reproducibility.
+Never claim that an ML model detects zero-day attacks without appropriate experimental evidence.
+
+Produce an ML verification report.
+9. PHASE E — FRONTEND AUDIT
+Inspect the entire frontend/ directory.
+
+Audit:
+- React application architecture.
+- Routing.
+- Authentication context.
+- API client.
+- Token storage.
+- WebSocket connection.
+- State management.
+- React Query integration.
+- Dashboard.
+- Alerts.
+- Incidents.
+- Packets.
+- Detection rules.
+- IOC management.
+- Sensors.
+- System configuration.
+- Error states.
+- Loading states.
+- Responsive behavior.
+Verify that each page is connected to real backend functionality.
+
+Identify:
+- Mock data.
+- Hardcoded values.
+- Placeholder components.
+- Inert buttons.
+- Broken API integrations.
+- Incorrect state synchronization.
+- Missing error handling.
+- Authentication problems.
+Produce a page-by-page frontend matrix.
+10. PHASE F — REAL-TIME SYSTEM AUDIT
+Inspect the entire real-time event pipeline.
+
+Trace:
+
+Packet source
+→ Capture adapter
+→ Detection engine
+→ Event persistence
+→ Backend
+→ WebSocket
+→ Frontend
+→ Analyst interface.
+
+Verify:
+- Authentication.
+- Authorization.
+- Connection lifecycle.
+- Reconnection.
+- Event ordering.
+- Duplicate handling.
+- Persistence.
+- Multi-client behavior.
+- Failure recovery.
+- Backpressure.
+Distinguish between actual real-time delivery and periodic polling.
+11. PHASE G — INCIDENT RESPONSE AND SIEM AUDIT
+Inspect:
+- Incident creation.
+- Incident updates.
+- Severity.
+- Status transitions.
+- Assignment.
+- Incident evidence.
+- Response policies.
+- Connector framework.
+- Block/quarantine workflows.
+- Email notifications.
+- SIEM export.
+- CEF formatting.
+- Retry behavior.
+- Audit records.
+For automated responses, verify:
+- Authorization.
+- Policy validation.
+- Target validation.
+- Safe defaults.
+- Explicit approvals where required.
+- Idempotency.
+- Failure handling.
+- Emergency stop.
+- Auditability.
+Never execute actual blocking or quarantine actions during this audit.
+12. PHASE H — SENSOR AND FLEET AUDIT
+Inspect:
+- Sensor registration.
+- Sensor identity.
+- Token generation.
+- Token hashing/storage.
+- Token rotation.
+- Heartbeats.
+- Sensor health.
+- Offline detection.
+- Sensor configuration.
+- Fleet statistics.
+- Sensor-to-backend communication.
+Identify security and reliability problems.
+13. PHASE I — INFRASTRUCTURE AND DEVOPS AUDIT
+Inspect:
+- Dockerfiles.
+- Docker Compose.
+- Environment variables.
+- Health checks.
+- Resource limits.
+- Container permissions.
+- Volumes.
+- Networking.
+- Kubernetes manifests.
+- AWS Terraform.
+- Nginx.
+- Prometheus.
+- Grafana.
+- Loki.
+- Promtail.
+Verify:
+- Non-root containers.
+- Secret injection.
+- Production configuration.
+- Database persistence.
+- Backup strategy.
+- TLS.
+- Network exposure.
+- Resource management.
+- Container health.
+- Deployment consistency.
+Do not start, stop, deploy or modify infrastructure.
+14. PHASE J — TESTING AND CI/CD AUDIT
+Inspect every test suite and CI workflow.
+
+Identify:
+- Backend test count.
+- Frontend test count.
+- E2E test count.
+- Unit coverage.
+- Route coverage.
+- Integration coverage.
+- Test isolation.
+- Skipped tests.
+- Weak assertions.
+- Missing critical tests.
+Inspect CI jobs:
+- Lint.
+- Type checking.
+- Backend tests.
+- Frontend tests.
+- Docker builds.
+- Security scans.
+- E2E.
+- Load testing.
+- ZAP.
+Separate:
+1. Tests that exist.
+2. Tests that can be safely executed.
+3. Tests that were executed.
+4. Tests that passed.
+5. Tests that failed.
+6. Tests that were skipped.
+7. Tests that could not run.
+Never invent test results.
+
+Do not install dependencies or change project files to make tests run.
+15. PHASE K — SECURITY AUDIT
+Conduct a source-code security review.
+
+Pay particular attention to:
+- Authentication bypass.
+- Authorization bypass.
+- IDOR.
+- SQL injection.
+- Command injection.
+- SSRF.
+- XSS.
+- CSRF.
+- File upload vulnerabilities.
+- Path traversal.
+- Insecure deserialization.
+- Secrets exposure.
+- Weak cryptography.
+- Token leakage.
+- CORS.
+- WebSocket security.
+- Docker security.
+- Dependency vulnerabilities.
+- Insecure production defaults.
+For every finding provide:
+- Finding ID.
+- Title.
+- Severity.
+- Affected file.
+- Relevant function.
+- Technical explanation.
+- Evidence.
+- Impact.
+- Reproducibility.
+- Recommended remediation.
+Distinguish confirmed vulnerabilities from potential risks and hardening recommendations.
+
+Do not perform intrusive testing against external systems.
+16. PHASE L — DOCUMENTATION CONSISTENCY
+Compare:
+- README.md
+- docs/architecture.md
+- docs/deploy/
+- e2e/README.md
+- API documentation
+- Actual implementation.
+Identify:
+- Outdated instructions.
+- Incorrect technology descriptions.
+- Missing documentation.
+- Contradictory phase claims.
+- Incorrect endpoint descriptions.
+- Unsupported enterprise claims.
+- Incorrect testing claims.
+- Missing operational procedures.
+Determine whether the documented Phase 12 completion is supported by evidence.
+17. PHASE M — MASTER FEATURE COMPLETION MATRIX
+Create a comprehensive table.
+
+Columns:
+
+| ID | Feature | Source Location | Expected Behavior | Evidence | Status | Severity | Next Action |
+
+Use only these statuses:
+- IMPLEMENTED_AND_VERIFIED
+- IMPLEMENTED_BUT_UNVERIFIED
+- PARTIALLY_IMPLEMENTED
+- BROKEN
+- MISSING
+- BLOCKED
+- NOT_APPLICABLE
+Do not classify a feature as verified merely because a file exists.
+18. PHASE N — ARCHITECTURE AND TECHNICAL DEBT
+Identify:
+- Architectural inconsistencies.
+- Circular dependencies.
+- Duplicate implementations.
+- Poor separation of concerns.
+- Unnecessary complexity.
+- Database bottlenecks.
+- Async/sync mistakes.
+- Scalability issues.
+- Reliability issues.
+- Missing observability.
+- Maintainability problems.
+Provide prioritized recommendations.
+
+Do not recommend a full rewrite unless supported by strong evidence.
+19. PHASE O — ENTERPRISE READINESS ASSESSMENT
+Assess:
+1. Functional completeness.
+2. Security.
+3. Performance.
+4. Scalability.
+5. Reliability.
+6. Data integrity.
+7. Observability.
+8. Deployment.
+9. Maintainability.
+10. Operational readiness.
+Use these verdicts:
+- NOT READY
+- DEVELOPMENT READY
+- INTERNAL LAB READY
+- STAGING READY
+- PRODUCTION CANDIDATE
+- PRODUCTION READY
+Explain the evidence and blockers behind the final verdict.
+
+Do not award production readiness without verified operational evidence.
+20. REQUIRED AUDIT DELIVERABLES
+Present all results in your final response.
+
+DELIVERABLE 01 — Executive Summary.
+
+DELIVERABLE 02 — Project Vision and Purpose.
+
+DELIVERABLE 03 — Complete Repository Inventory.
+
+DELIVERABLE 04 — Actual Architecture.
+
+DELIVERABLE 05 — Backend Audit.
+
+DELIVERABLE 06 — Frontend Audit.
+
+DELIVERABLE 07 — Network Detection Audit.
+
+DELIVERABLE 08 — ML and UEBA Audit.
+
+DELIVERABLE 09 — Database Audit.
+
+DELIVERABLE 10 — Realtime Integration Audit.
+
+DELIVERABLE 11 — Incident Response and SIEM Audit.
+
+DELIVERABLE 12 — Sensor and Fleet Audit.
+
+DELIVERABLE 13 — Infrastructure and DevOps Audit.
+
+DELIVERABLE 14 — Security Findings.
+
+DELIVERABLE 15 — Testing Results.
+
+DELIVERABLE 16 — Master Feature Completion Matrix.
+
+DELIVERABLE 17 — Architecture and Technical Debt.
+
+DELIVERABLE 18 — Enterprise Readiness Verdict.
+
+DELIVERABLE 19 — Remaining Work.
+
+DELIVERABLE 20 — Prioritized Development Roadmap.
+
+DELIVERABLE 21 — Recommended Next Phase.
+
+DELIVERABLE 22 — Exact First Implementation Task.
+21. PRIORITIZATION SYSTEM
+Classify outstanding work:
+
+P0 — Critical:
+Security vulnerabilities, data corruption, authentication bypass, broken core functionality.
+
+P1 — High:
+Core detection, packet ingestion, backend/frontend integration, incident workflows.
+
+P2 — Medium:
+Advanced analytics, additional integrations, performance, user experience.
+
+P3 — Enhancement:
+Optional features, convenience, cosmetic improvements.
+
+For every task provide:
+- Task ID.
+- Description.
+- Reason.
+- Dependencies.
+- Files likely affected.
+- Acceptance criteria.
+- Testing requirements.
+- Priority.
+Do not modify those files.
+22. FINAL AUDIT RULES
+1. Inspect before concluding.
+2. Evidence before assumptions.
+3. Correctness before feature count.
+4. Security before convenience.
+5. Preserve the existing architecture where it is sound.
+6. Never invent results.
+7. Never silently ignore failed checks.
+8. Clearly identify unverified functionality.
+9. Do not implement anything.
+10. Do not create audit files inside the repository.
+If the audit exceeds the available context, work in logical stages and maintain a concise evidence ledger in your conversation output. Do not restart or skip completed analysis.
+23. FINAL RESPONSE FORMAT
+Start with:
+
+SENTINEL-IDS — COMPREHENSIVE TECHNICAL AUDIT
+
+Then provide:
+1. Executive verdict.
+2. What actually exists.
+3. What actually works and what remains unverified.
+4. Critical findings.
+5. Test evidence.
+6. Feature completion statistics.
+7. Enterprise readiness.
+8. Remaining development.
+9. Recommended next phase.
+10. Exact implementation kickoff task.
+End with:
+
+AUDIT MODE: READ-ONLY
+
+SOURCE CODE MODIFIED: NO
+
+GIT STATE PRESERVED: YES / NOT VERIFIED
+
+FINAL AUDIT VERDICT: [EVIDENCE-BASED RESULT]
+
+Your task is to understand the complete SENTINEL-IDS project, establish its true status, and provide a technically accurate development plan.
+
+Do not start implementation until the developer explicitly approves the audit results and the next phase.
+
+
+
+
+9. How to execute the audit on Windows
+Open PowerShell.
+
+Step 1 — Navigate to the project
+cd C:\Users\Mukul\sentinel-ids
+
+
+Step 2 — Verify Git state before starting
+git status --short
+git branch --show-current
+git log -5 --oneline
+git remote -v
+
+
+Save the output outside the repository if you want a separate record.
+
+Step 3 — Open the project in OpenCode
+opencode .
+
+
+Step 4 — Paste the complete master audit prompt.
+
+Ask OpenCode to work in analysis-only mode and return its results in the conversation. Do not ask it to create documentation files during this first audit.
+
+Step 5 — Verify that nothing changed
+git status --short
+git diff --exit-code
+git diff --cached --exit-code
+
+
+Compare the final Git status against the initial status. Do not interpret a clean working tree as proof that no ignored files changed; the audit instructions prohibit those changes too.
+
+10. What happens after the audit?
+I recommend this development sequence:
+SENTINEL-IDS next development strategy
+1. Now
+   Phase 0 — Complete audit
+   
+   Establish the true state of the project.
+2. Phase 1 — Audit remediation
+   
+   Resolve confirmed P0 issues and critical architecture defects.
+3. Phase 2 — Detection validation
+   
+   Prove packet ingestion, detection accuracy and event integrity.
+4. Phase 3 — Platform integration
+   
+   Validate the complete backend, frontend, sensors and real-time pipeline.
+5. Phase 4 — Advanced detection
+   
+   Improve ML, UEBA, correlation and threat intelligence.
+6. Phase 5 — Enterprise hardening
+   
+   Complete reliability, security, deployment and operational validation.
+
+11. My recommendation
+There is one thing I particularly want us to get right: SENTINEL-IDS should become a genuinely functioning security platform, not just a large collection of enterprise-looking features.
+
+The most important areas to prove are:
+1. Does it actually capture and ingest network traffic?
+2. Can its detection engine identify suspicious activity accurately?
+3. Can it explain why an alert was generated?
+4. Does the complete incident lifecycle work?
+5. Can automated response operate safely?
+6. Can multiple sensors communicate reliably?
+7. Can the entire platform run reproducibly?
+These seven questions should guide the audit and all subsequent development.
+
+Our immediate milestone is a complete, evidence-based audit. No coding, refactoring or feature development until we understand the existing implementation.
+
+After OpenCode returns its audit, share the complete output here. I can turn its findings into the final SENTINEL-IDS master report, reconcile the completed and remaining work, and establish the exact implementation sequence.
