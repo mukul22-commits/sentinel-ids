@@ -17,6 +17,7 @@ const NAV_LINKS: NavLinkDef[] = [
   { to: "/packets", label: "Packets" },
   { to: "/fleet", label: "Fleet", roles: ["admin"] },
   { to: "/policies", label: "Policies", roles: ["admin"] },
+  { to: "/companies", label: "Companies", roles: ["admin"] },
   { to: "/system", label: "System", roles: ["admin"] },
   { to: "/detection", label: "Detection" },
 ];
@@ -81,7 +82,9 @@ export function Layout() {
                 <p className="text-sm font-medium text-slate-200">
                   {user?.full_name || user?.username}
                 </p>
-                <p className="text-[10px] uppercase tracking-wide text-slate-500">{role}</p>
+                <p className="text-[10px] uppercase tracking-wide text-slate-500">
+                  {user?.company_name ? `${user.company_name} · ${role}` : role}
+                </p>
               </div>
               <button
                 type="button"

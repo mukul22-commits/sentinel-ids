@@ -4,6 +4,7 @@ import type {
   ActionType,
   ActionTargetType,
   AutoencoderStatus,
+  Company,
   ConnectorStatus,
   FleetSummary,
   Incident,
@@ -340,6 +341,60 @@ export async function importPcap(file: File): Promise<PacketIngestSummary> {
   const form = new FormData();
   form.append("file", file);
   return api.upload<PacketIngestSummary>(`${BASE}/packets/import`, form);
+}
+
+export interface CompanyCreateInput {
+  name: string;
+  company_code?: string;
+  industry?: string;
+  contact_name?: string;
+  contact_email: string;
+  product: string;
+  max_sensors?: number;
+  notes?: string;
+  username: string;
+  password: string;
+  role?: "admin" | "analyst" | "viewer";
+}
+
+export interface CompanyUpdateInput {
+  name?: string;
+  company_code?: string;
+  industry?: string;
+  contact_name?: string;
+  contact_email?: string;
+  product?: string;
+  max_sensors?: number;
+  notes?: string;
+  role?: "admin" | "analyst" | "viewer";
+  is_active?: boolean;
+  password?: string;
+}
+
+export async function listCompanies(
+  query: { search?: string; product?: string; page?: number; page_size?: number } = {},
+): Promise<Paginated<Company>> {
+  const params = new URLSearchParams();
+  if (query.search) params.set("search", query.search);
+  if (query.product) params.set("product", query.product);
+  if (query.page) params.set("page", String(query.page));
+  if (query.page_size) params.set("page_size", String(query.page_size));
+  const qs = params.toString();
+  return api.get<Paginated<Company>>(`${BASE}/companies${qs ? `?${qs}` : ""}`);
+}
+
+export async function createCompany(
+  input: CompanyCreateInput,
+): Promise<{ company: Company; user: User }> {
+  return api.post<{ company: Company; user: User }>(`${BASE}/companies`, input);
+}
+
+export async function updateCompany(id: number, input: CompanyUpdateInput): Promise<Company> {
+  return api.patch<Company>(`${BASE}/companies/${id}`, input);
+}
+
+export async function deleteCompany(id: number): Promise<{ deleted: boolean }> {
+  return api.del<{ deleted: boolean }>(`${BASE}/companies/${id}`);
 }
 
 export const ACTION_STATUSES: ActionStatus[] = ["pending", "executing", "succeeded", "failed"];

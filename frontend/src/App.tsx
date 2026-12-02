@@ -5,6 +5,7 @@ import { Layout } from "./components/Layout";
 import { Spinner } from "./components/Spinner";
 import NotFound from "./pages/NotFound";
 
+const Companies = lazy(() => import("./pages/Companies"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const DetectionHealth = lazy(() => import("./pages/DetectionHealth"));
 const Fleet = lazy(() => import("./pages/Fleet"));
@@ -58,6 +59,7 @@ export default function App() {
           <Route path="/fleet" element={<Fleet />} />
           <Route path="/packets" element={<Packets />} />
           <Route path="/policies" element={<Policies />} />
+          <Route path="/companies" element={<Companies />} />
           <Route path="/system" element={<SystemStatus />} />
           <Route path="/detection" element={<DetectionHealth />} />
         </Route>

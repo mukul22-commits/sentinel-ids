@@ -13,11 +13,32 @@ export interface UserRecord {
   full_name: string | null;
   role: Role;
   is_active: boolean;
+  company_id?: number | null;
+  company_name?: string | null;
+  product_tier?: string | null;
   hashed_password: string;
   failed_login_attempts: number;
   locked_until: string | null;
   last_login_at: string | null;
   created_at: string;
+}
+
+export interface CompanyRecord {
+  id: number;
+  company_code: string;
+  name: string;
+  industry: string | null;
+  contact_name: string | null;
+  contact_email: string;
+  product: string;
+  max_sensors: number;
+  notes: string | null;
+  user_id: number;
+  username: string;
+  role: Role;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface TimelineEntry {

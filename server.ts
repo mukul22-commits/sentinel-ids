@@ -37,6 +37,7 @@ import type {
   ActionType,
   AlertRecord,
   CaptureRunRecord,
+  CompanyRecord,
   IncidentRecord,
   IncidentSeverity,
   IncidentStatus,
@@ -118,6 +119,9 @@ function sanitizeUser(u: UserRecord) {
     full_name: u.full_name,
     role: u.role,
     is_active: u.is_active,
+    company_id: u.company_id ?? null,
+    company_name: u.company_name ?? null,
+    product_tier: u.product_tier ?? null,
     last_login_at: u.last_login_at,
     created_at: u.created_at,
   };
@@ -665,6 +669,280 @@ async function main() {
         return;
       }
       store.users.splice(idx, 1);
+      ok(req, res, { deleted: true });
+    },
+  );
+
+  // =========================================================================
+  // Companies & Provisioned Credentials (Admin management)
+  // =========================================================================
+  app.get(
+    "/api/v1/companies",
+    requireAuth,
+    requirePermission(PERMISSIONS.MANAGE_USERS),
+    (req, res) => {
+      let list = [...store.companies];
+      const search =
+        typeof req.query.search === "string" ? req.query.search.trim().toLowerCase() : "";
+      const product =
+        typeof req.query.product === "string" ? req.query.product.trim().toLowerCase() : "";
+      if (search) {
+        list = list.filter(
+          (c) =>
+            c.name.toLowerCase().includes(search) ||
+            c.company_code.toLowerCase().includes(search) ||
+            c.username.toLowerCase().includes(search) ||
+            c.contact_email.toLowerCase().includes(search),
+        );
+      }
+      if (product) {
+        list = list.filter((c) => c.product.toLowerCase() === product);
+      }
+      list.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+      ok(req, res, paginate(list, req.query));
+    },
+  );
+
+  app.post(
+    "/api/v1/companies",
+    requireAuth,
+    requirePermission(PERMISSIONS.MANAGE_USERS),
+    async (req, res) => {
+      const body = req.body ?? {};
+      const name = typeof body.name === "string" ? body.name.trim() : "";
+      const rawCode = typeof body.company_code === "string" ? body.company_code.trim() : "";
+      const industry =
+        typeof body.industry === "string" && body.industry.trim() ? body.industry.trim() : null;
+      const contactName =
+        typeof body.contact_name === "string" && body.contact_name.trim()
+          ? body.contact_name.trim()
+          : null;
+      const contactEmail =
+        typeof body.contact_email === "string" ? body.contact_email.trim().toLowerCase() : "";
+      const product = typeof body.product === "string" ? body.product.trim() : "";
+      const maxSensors = Math.max(1, Number(body.max_sensors) || 5);
+      const notes =
+        typeof body.notes === "string" && body.notes.trim() ? body.notes.trim() : null;
+      const username = typeof body.username === "string" ? body.username.trim() : "";
+      const password = typeof body.password === "string" ? body.password : "";
+      const roleRaw = typeof body.role === "string" ? body.role : "analyst";
+
+      if (name.length < 2) {
+        fail(req, res, 422, "Company name must be at least 2 characters");
+        return;
+      }
+      const companyCode =
+        rawCode ||
+        `${name
+          .replace(/[^A-Za-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "")
+          .toUpperCase()
+          .slice(0, 12)}-${store.companies.length + 1}`;
+      if (!contactEmail || !contactEmail.includes("@")) {
+        fail(req, res, 422, "Valid contact email is required");
+        return;
+      }
+      if (!product) {
+        fail(req, res, 422, "Product selection is required");
+        return;
+      }
+      if (username.length < 3 || username.length > 64) {
+        fail(req, res, 422, "Company login ID (username) must be between 3 and 64 characters");
+        return;
+      }
+      if (!validRole(roleRaw)) {
+        fail(req, res, 422, "Invalid role");
+        return;
+      }
+      const pwErr = validatePasswordStrength(password, {
+        email: contactEmail,
+        username,
+      });
+      if (pwErr) {
+        fail(req, res, 422, pwErr);
+        return;
+      }
+      if (
+        store.companies.some((c) => c.company_code.toLowerCase() === companyCode.toLowerCase())
+      ) {
+        fail(req, res, 409, "A company with this company code already exists");
+        return;
+      }
+      if (store.users.some((u) => u.email.toLowerCase() === contactEmail)) {
+        fail(req, res, 409, "An account with this contact email already exists");
+        return;
+      }
+      if (store.users.some((u) => u.username.toLowerCase() === username.toLowerCase())) {
+        fail(req, res, 409, "An account with this login ID (username) already exists");
+        return;
+      }
+
+      const ts = nowIso();
+      const companyId = store.nextId("company");
+      const hashed = await hashPassword(password);
+      const user: UserRecord = {
+        id: store.nextId("user"),
+        email: contactEmail,
+        username,
+        full_name: contactName || name,
+        role: roleRaw,
+        is_active: true,
+        company_id: companyId,
+        company_name: name,
+        product_tier: product,
+        hashed_password: hashed,
+        failed_login_attempts: 0,
+        locked_until: null,
+        last_login_at: null,
+        created_at: ts,
+      };
+      store.users.push(user);
+      store.seedNotificationsForUser(user.id);
+
+      const company: CompanyRecord = {
+        id: companyId,
+        company_code: companyCode,
+        name,
+        industry,
+        contact_name: contactName,
+        contact_email: contactEmail,
+        product,
+        max_sensors: maxSensors,
+        notes,
+        user_id: user.id,
+        username: user.username,
+        role: user.role,
+        is_active: true,
+        created_at: ts,
+        updated_at: ts,
+      };
+      store.companies.unshift(company);
+      ok(req, res, { company, user: sanitizeUser(user) }, 201);
+    },
+  );
+
+  app.patch(
+    "/api/v1/companies/:id",
+    requireAuth,
+    requirePermission(PERMISSIONS.MANAGE_USERS),
+    async (req, res) => {
+      const id = parseIdParam(req.params.id);
+      const company = id ? store.companies.find((c) => c.id === id) : undefined;
+      if (!company) {
+        fail(req, res, 404, "Company not found");
+        return;
+      }
+      const user = store.users.find((u) => u.id === company.user_id);
+      const body = req.body ?? {};
+
+      if (typeof body.name === "string" && body.name.trim().length >= 2) {
+        company.name = body.name.trim();
+        if (user) user.company_name = company.name;
+      }
+      if (typeof body.company_code === "string" && body.company_code.trim()) {
+        const nextCode = body.company_code.trim();
+        if (
+          store.companies.some(
+            (c) => c.id !== company.id && c.company_code.toLowerCase() === nextCode.toLowerCase(),
+          )
+        ) {
+          fail(req, res, 409, "Another company already uses this company code");
+          return;
+        }
+        company.company_code = nextCode;
+      }
+      if (body.industry !== undefined) {
+        company.industry =
+          typeof body.industry === "string" && body.industry.trim() ? body.industry.trim() : null;
+      }
+      if (body.contact_name !== undefined) {
+        company.contact_name =
+          typeof body.contact_name === "string" && body.contact_name.trim()
+            ? body.contact_name.trim()
+            : null;
+        if (user && company.contact_name) user.full_name = company.contact_name;
+      }
+      if (typeof body.contact_email === "string" && body.contact_email.trim()) {
+        const nextEmail = body.contact_email.trim().toLowerCase();
+        if (!nextEmail.includes("@")) {
+          fail(req, res, 422, "Valid contact email is required");
+          return;
+        }
+        if (store.users.some((u) => u.id !== company.user_id && u.email.toLowerCase() === nextEmail)) {
+          fail(req, res, 409, "Another account already uses this email");
+          return;
+        }
+        company.contact_email = nextEmail;
+        if (user) user.email = nextEmail;
+      }
+      if (typeof body.product === "string" && body.product.trim()) {
+        company.product = body.product.trim();
+        if (user) user.product_tier = company.product;
+      }
+      if (body.max_sensors !== undefined) {
+        company.max_sensors = Math.max(1, Number(body.max_sensors) || 1);
+      }
+      if (body.notes !== undefined) {
+        company.notes = typeof body.notes === "string" && body.notes.trim() ? body.notes.trim() : null;
+      }
+      if (body.role !== undefined) {
+        if (typeof body.role !== "string" || !validRole(body.role)) {
+          fail(req, res, 422, "Invalid role");
+          return;
+        }
+        company.role = body.role;
+        if (user) user.role = body.role;
+      }
+      if (typeof body.is_active === "boolean") {
+        company.is_active = body.is_active;
+        if (user) {
+          user.is_active = body.is_active;
+          if (!body.is_active) tokenStore.revokeUserTokens(user.id);
+        }
+      }
+      if (typeof body.password === "string" && body.password.length > 0) {
+        const pwErr = validatePasswordStrength(body.password, {
+          email: company.contact_email,
+          username: company.username,
+        });
+        if (pwErr) {
+          fail(req, res, 422, pwErr);
+          return;
+        }
+        if (user) {
+          user.hashed_password = await hashPassword(body.password);
+          user.failed_login_attempts = 0;
+          user.locked_until = null;
+          tokenStore.revokeUserTokens(user.id);
+        }
+      }
+      company.updated_at = nowIso();
+      ok(req, res, company);
+    },
+  );
+
+  app.delete(
+    "/api/v1/companies/:id",
+    requireAuth,
+    requirePermission(PERMISSIONS.MANAGE_USERS),
+    (req, res) => {
+      const id = parseIdParam(req.params.id);
+      const idx = id ? store.companies.findIndex((c) => c.id === id) : -1;
+      if (idx === -1) {
+        fail(req, res, 404, "Company not found");
+        return;
+      }
+      const company = store.companies[idx];
+      if (company.user_id === (req as AuthedRequest).user!.id) {
+        fail(req, res, 400, "Cannot delete your own active account");
+        return;
+      }
+      store.companies.splice(idx, 1);
+      const userIdx = store.users.findIndex((u) => u.id === company.user_id);
+      if (userIdx !== -1) {
+        tokenStore.revokeUserTokens(company.user_id);
+        store.users.splice(userIdx, 1);
+      }
       ok(req, res, { deleted: true });
     },
   );
@@ -2024,7 +2302,7 @@ async function main() {
   app.get(
     "/api/v1/system/detection/yara",
     requireAuth,
-    requirePermission(PERMISSIONS.MANAGE_SYSTEM),
+    requirePermission(PERMISSIONS.READ),
     (req, res) => {
       const enabled = process.env.YARA_DETECTOR_ENABLED !== "false";
       const { rules, errors } = loadYaraRules();
@@ -2086,7 +2364,7 @@ async function main() {
   app.get(
     "/api/v1/system/detection/ueba",
     requireAuth,
-    requirePermission(PERMISSIONS.MANAGE_SYSTEM),
+    requirePermission(PERMISSIONS.READ),
     (req, res) => {
       const enabled = process.env.UEBA_ENABLED !== "false";
       const serialized = JSON.stringify(store.uebaProfiles);
@@ -2152,27 +2430,52 @@ async function main() {
   // =========================================================================
   // Frontend SPA (Vite middleware in dev, static build in prod)
   // =========================================================================
+  const httpServer = http.createServer(app);
+  attachWebSocketServer(httpServer);
+
   if (!IS_PROD) {
-    const { createServer: createViteServer } = await import("vite");
-    const vite = await createViteServer({
-      configFile: path.resolve(FRONTEND_DIR, "vite.config.ts"),
-      root: FRONTEND_DIR,
-      appType: "spa",
-      server: {
-        middlewareMode: true,
-        hmr: false,
-      },
+    let viteMiddleware: ((req: Request, res: Response, next: NextFunction) => void) | null = null;
+    const viteReady = import("vite").then(async ({ createServer: createViteServer }) => {
+      const vite = await createViteServer({
+        configFile: path.resolve(FRONTEND_DIR, "vite.config.ts"),
+        root: FRONTEND_DIR,
+        appType: "spa",
+        server: {
+          middlewareMode: true,
+          hmr: false,
+          ws: false,
+          proxy: {},
+        },
+      });
+      viteMiddleware = vite.middlewares as unknown as (
+        req: Request,
+        res: Response,
+        next: NextFunction,
+      ) => void;
     });
-    app.use(vite.middlewares);
+    viteReady.catch((err) => {
+      console.error("Failed to initialize Vite dev middleware:", err);
+      process.exit(1);
+    });
+
+    app.use(async (req, res, next) => {
+      try {
+        await viteReady;
+        if (viteMiddleware) {
+          viteMiddleware(req, res, next);
+          return;
+        }
+        next();
+      } catch (err) {
+        next(err);
+      }
+    });
   } else {
     app.use(express.static(FRONTEND_DIST_DIR));
     app.use((_req, res) => {
       res.sendFile(path.join(FRONTEND_DIST_DIR, "index.html"));
     });
   }
-
-  const httpServer = http.createServer(app);
-  attachWebSocketServer(httpServer);
 
   httpServer.listen(PORT, HOST, () => {
     console.log(`Sentinel IDS listening on http://${HOST}:${PORT}`);

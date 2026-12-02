@@ -1,7 +1,9 @@
+import bcrypt from "bcryptjs";
 import { hashSensorToken } from "./security.js";
 import type {
   AlertRecord,
   CaptureRunRecord,
+  CompanyRecord,
   IncidentRecord,
   IOCRecord,
   NotificationRecord,
@@ -21,6 +23,7 @@ const agoIso = (minutes: number) => new Date(Date.now() - minutes * 60_000).toIS
 class Store {
   private nextIds = {
     user: 1,
+    company: 1,
     incident: 1,
     action: 1,
     notification: 1,
@@ -35,6 +38,7 @@ class Store {
   };
 
   users: UserRecord[] = [];
+  companies: CompanyRecord[] = [];
   incidents: IncidentRecord[] = [];
   actions: ResponseActionRecord[] = [];
   notifications: NotificationRecord[] = [];
@@ -59,6 +63,27 @@ class Store {
   }
 
   private seed(): void {
+    // Seed primary administrator account
+    const adminPassword = process.env.SEED_ADMIN_PASSWORD || "Mukulsharma2217#";
+    const adminUser: UserRecord = {
+      id: this.nextId("user"),
+      email: "mr.m@sentinel-ids.local",
+      username: "Mr.M",
+      full_name: "Mr.M",
+      role: "admin",
+      is_active: true,
+      company_id: null,
+      company_name: "Sentinel HQ",
+      product_tier: "Sentinel MSSP Platform",
+      hashed_password: bcrypt.hashSync(adminPassword, 10),
+      failed_login_attempts: 0,
+      locked_until: null,
+      last_login_at: null,
+      created_at: agoIso(2880),
+    };
+    this.users.push(adminUser);
+    this.seedNotificationsForUser(adminUser.id);
+
     // Seed sensors
     const s1: SensorRecord = {
       id: this.nextId("sensor"),
